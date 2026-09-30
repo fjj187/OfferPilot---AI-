@@ -1,130 +1,136 @@
-import MarkdownIt from 'markdown-it'
-import hljs from './highlight'
-import markdownItHighlight from 'markdown-it-highlightjs'
-import { preWrapperPlugin } from './preWrapper'
+import MarkdownIt from "markdown-it";
+import hljs from "./highlight";
+import markdownItHighlight from "markdown-it-highlightjs";
+import { preWrapperPlugin } from "./preWrapper";
 
-import markdownItKatex from '@vscode/markdown-it-katex'
-import splitAtDelimiters from 'katex/contrib/auto-render/splitAtDelimiters'
+import markdownItKatex from "@vscode/markdown-it-katex";
+import splitAtDelimiters from "katex/contrib/auto-render/splitAtDelimiters";
 
-import 'katex/dist/katex.min.css'
-import 'katex/dist/contrib/mhchem.min.js'
+import "katex/dist/katex.min.css";
+import "katex/dist/contrib/mhchem.min.js";
 
 import {
   markdownItMermaidPlugin,
   renderMermaidSSE,
-  transformMermaid
-} from '@nzoth/toolkit'
+  transformMermaid,
+} from "@nzoth/toolkit";
 
-import '@nzoth/toolkit/styles'
+import "@nzoth/toolkit/styles";
 
 const md = new MarkdownIt({
   html: true,
   linkify: true,
-  typographer: true
-})
+  typographer: true,
+});
 
-const resolveMarkdownItPlugin = <T,>(plugin: T): any =>
+// 兼容以 default 属性导出插件的 CommonJS/双格式模块。
+const resolveMarkdownItPlugin = <T>(plugin: T): any =>
   // Some CJS/dual packages expose the actual plugin under `.default`.
   // MarkdownIt expects a function (which has `.apply`); passing a module object breaks at runtime.
-  (plugin as any)?.default ?? plugin
+  (plugin as any)?.default ?? plugin;
 
 md.use(markdownItHighlight, {
-  hljs
+  hljs,
 })
   .use(preWrapperPlugin, {
-    hasSingleTheme: true
+    hasSingleTheme: true,
   })
   .use(resolveMarkdownItPlugin(markdownItKatex))
-  .use(markdownItMermaidPlugin)
+  .use(markdownItMermaidPlugin);
 
-
+// 将方括号和圆括号数学分隔符转换为 KaTeX 识别格式。
 const transformMathMarkdown = (markdownText: string) => {
   const data = splitAtDelimiters(markdownText, [
     {
-      left: '\\[',
-      right: '\\]',
-      display: true
+      left: "\\[",
+      right: "\\]",
+      display: true,
     },
     {
-      left: '\\(',
-      right: '\\)',
-      display: false
-    }
-  ])
+      left: "\\(",
+      right: "\\)",
+      display: false,
+    },
+  ]);
 
   return data.reduce((result, segment: any) => {
-    if (segment.type === 'text') {
-      return result + segment.data
+    if (segment.type === "text") {
+      return result + segment.data;
     }
-    const math = segment.display ? `$$${ segment.data }$$` : `$${ segment.data }$`
-    return result + math
-  }, '')
-}
+    const math = segment.display ? `$$${segment.data}$$` : `$${segment.data}$`;
+    return result + math;
+  }, "");
+};
 
+// 将思考标签转换为展示容器并渲染其中的 Markdown。
 const transformThinkMarkdown = (source: string): string => {
-  let result = ''
-  let buffer = ''
-  let inThinkBlock = false
+  let result = "";
+  let buffer = "";
+  let inThinkBlock = false;
 
-  const classNameWrapper = 'think-wrapper'
+  const classNameWrapper = "think-wrapper";
 
   // 转义 <think/> 中的 <script/>
+  // 转义思考内容中的 script 标签，避免作为原始 HTML 执行。
   const escapeScriptTags = (content: string): string => {
     // <script> 或 <script ...>
-    let escaped = content.replace(/<script([^>]*)>/gi, '&lt;script$1&gt;')
+    let escaped = content.replace(/<script([^>]*)>/gi, "&lt;script$1&gt;");
     // </script>
-    escaped = escaped.replace(/<\/script>/gi, '&lt;/script&gt;')
+    escaped = escaped.replace(/<\/script>/gi, "&lt;/script&gt;");
     // <script ... />
-    escaped = escaped.replace(/<script([^>]*)\s*\/>/gi, '&lt;script$1 /&gt;')
+    escaped = escaped.replace(/<script([^>]*)\s*\/>/gi, "&lt;script$1 /&gt;");
 
-    return escaped
-  }
+    return escaped;
+  };
 
   for (let i = 0; i < source.length; i++) {
-    const char = source[i]
-    const nextChars = source.slice(i, i + 7)
-    const endChars = source.slice(i, i + 8)
+    const char = source[i];
+    const nextChars = source.slice(i, i + 7);
+    const endChars = source.slice(i, i + 8);
 
-    if (!inThinkBlock && nextChars === '<think>') {
-      inThinkBlock = true
-      result += `<div class="${ classNameWrapper }">`
-      i += 6
-      continue
+    if (!inThinkBlock && nextChars === "<think>") {
+      inThinkBlock = true;
+      result += `<div class="${classNameWrapper}">`;
+      i += 6;
+      continue;
     }
 
-    if (inThinkBlock && endChars === '</think>') {
-      inThinkBlock = false
-      result += '</div>'
-      i += 7
-      continue
+    if (inThinkBlock && endChars === "</think>") {
+      inThinkBlock = false;
+      result += "</div>";
+      i += 7;
+      continue;
     }
 
     if (inThinkBlock) {
-      buffer += char
+      buffer += char;
     } else {
-      result += char
+      result += char;
     }
   }
 
   if (buffer) {
-    const escapedBuffer = escapeScriptTags(buffer)
-    const thinkContent = md.render(escapedBuffer)
+    const escapedBuffer = escapeScriptTags(buffer);
+    const thinkContent = md.render(escapedBuffer);
 
-    result = result.replace(`<div class="${ classNameWrapper }">`, `<div class="${ classNameWrapper }">${ thinkContent }`)
+    result = result.replace(
+      `<div class="${classNameWrapper}">`,
+      `<div class="${classNameWrapper}">${thinkContent}`,
+    );
   }
 
-  return result
-}
+  return result;
+};
 
-
+// 汇总思考块、数学公式和 Mermaid 转换后生成 HTML。
 export const renderMarkdownText = (content: string) => {
-  const thinkTransformed = transformThinkMarkdown(content)
-  const mathTransformed = transformMathMarkdown(thinkTransformed)
-  const mermaidTransformed = transformMermaid(mathTransformed)
-  return md.render(mermaidTransformed)
-}
+  const thinkTransformed = transformThinkMarkdown(content);
+  const mathTransformed = transformMathMarkdown(thinkTransformed);
+  const mermaidTransformed = transformMermaid(mathTransformed);
+  return md.render(mermaidTransformed);
+};
 
-// 触发 Mermaid 渲染
+// 请求 Mermaid 渲染器处理当前页面中的图表。
 export const renderMermaidProcess = (callback = () => {}) => {
-  renderMermaidSSE(callback)
-}
+  renderMermaidSSE(callback);
+};

@@ -1,24 +1,28 @@
 <script setup lang="ts">
-import DOMPurify from 'dompurify'
-import { renderMarkdownText } from '@/components/MarkdownPreview/plugins/markdown'
+import DOMPurify from "dompurify";
+import { renderMarkdownText } from "@/components/MarkdownPreview/plugins/markdown";
 
-const props = withDefaults(defineProps<{
-  content: string
-  variant?: 'light' | 'dark'
-}>(), {
-  variant: 'light'
-})
+const props = withDefaults(
+  defineProps<{
+    content: string;
+    variant?: "light" | "dark";
+  }>(),
+  {
+    variant: "light",
+  },
+);
 
+// 将报告 Markdown 转为 HTML 并净化后供模板安全展示。
 const safeHtml = computed(() => {
-  const html = renderMarkdownText(props.content || '')
-  return DOMPurify.sanitize(html)
-})
+  const html = renderMarkdownText(props.content || "");
+  return DOMPurify.sanitize(html);
+});
 </script>
 
 <template>
   <div
     class="report-review-markdown"
-    :class="`is-${ variant }`"
+    :class="`is-${variant}`"
     v-html="safeHtml"
   />
 </template>
@@ -90,7 +94,7 @@ const safeHtml = computed(() => {
     :deep(h3),
     :deep(h4) {
       color: #1e293b;
-    }
+    }%
 
     :deep(code) {
       background: rgb(15 23 42 / 0.06);
@@ -100,22 +104,22 @@ const safeHtml = computed(() => {
       background: #0f172a;
       color: #e2e8f0;
     }
-  }
+  }0%
 
   &.is-dark {
     color: rgb(233 241 255 / 0.9);
 
     :deep(h1),
-    :deep(h2),
+    :deep(h2),%
     :deep(h3),
     :deep(h4) {
       color: rgb(248 250 255 / 0.98);
-    }
-
+    }0%
+%
     :deep(code) {
       background: rgb(255 255 255 / 0.1);
       color: rgb(244 250 255 / 0.95);
-    }
+    }%
 
     :deep(pre) {
       background: rgb(15 23 42 / 0.85);

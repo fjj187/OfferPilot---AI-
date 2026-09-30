@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 分析图表面板组件，提供标题、说明、加载状态、空状态和错误状态的统一展示。
 withDefaults(defineProps<{
   title: string
   caption?: string

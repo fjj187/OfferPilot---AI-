@@ -1,25 +1,26 @@
-import type { InterviewStreamEvent } from '@/services/sse/sse-types'
+import type { InterviewStreamEvent } from "@/services/sse/sse-types";
 
+// 清理流片段并转换为带消息标识的 chunk 或 done 事件。
 export const parseInterviewStreamChunk = (
   messageId: string,
-  chunk: string
+  chunk: string,
 ): InterviewStreamEvent | null => {
-  const normalized = chunk.replace(/\r/g, '')
+  const normalized = chunk.replace(/\r/g, "");
 
   if (!normalized) {
-    return null
+    return null;
   }
 
-  if (normalized.trim() === '[DONE]') {
+  if (normalized.trim() === "[DONE]") {
     return {
-      type: 'done',
-      messageId
-    }
+      type: "done",
+      messageId,
+    };
   }
 
   return {
-    type: 'chunk',
+    type: "chunk",
     messageId,
-    chunk: normalized
-  }
-}
+    chunk: normalized,
+  };
+};

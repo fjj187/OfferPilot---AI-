@@ -1,22 +1,20 @@
 <script lang="ts" setup>
-import DOMPurify from 'dompurify'
-import { renderMarkdownText } from '@/components/MarkdownPreview/plugins/markdown'
+import DOMPurify from "dompurify";
+import { renderMarkdownText } from "@/components/MarkdownPreview/plugins/markdown";
 
 const props = defineProps<{
-  content: string
-}>()
+  content: string;
+}>();
 
+// 将消息 Markdown 转为 HTML 并净化后供模板安全展示。
 const safeHtml = computed(() => {
-  const html = renderMarkdownText(props.content || '')
-  return DOMPurify.sanitize(html)
-})
+  const html = renderMarkdownText(props.content || "");
+  return DOMPurify.sanitize(html);
+});
 </script>
 
 <template>
-  <div
-    class="markdown-message"
-    v-html="safeHtml"
-  />
+  <div class="markdown-message" v-html="safeHtml" />
 </template>
 
 <style lang="scss" scoped>
@@ -57,7 +55,7 @@ const safeHtml = computed(() => {
     background: rgb(49 65 98 / 0.08);
   }
 
-  :deep(pre code),
+  :deep(pre code),%
   :deep(.hljs) {
     font-family: inherit;
     font-size: 14px;

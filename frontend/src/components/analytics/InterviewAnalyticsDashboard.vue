@@ -1,282 +1,325 @@
 <script setup lang="ts">
-import type { EChartsCoreOption } from 'echarts/core'
-import { computed } from 'vue'
+import type { EChartsCoreOption } from "echarts/core";
+import { computed } from "vue";
 
-import AnalyticsChartPanel from '@/components/analytics/AnalyticsChartPanel.vue'
-import BaseECharts from '@/components/analytics/BaseECharts.vue'
+import AnalyticsChartPanel from "@/components/analytics/AnalyticsChartPanel.vue";
+import BaseECharts from "@/components/analytics/BaseECharts.vue";
 import type {
   InterviewAnalyticsChartClickPayload,
   InterviewAnalyticsDashboardData,
   InterviewDistributionItem,
   InterviewMetricCard,
-  InterviewWeaknessRankItem
-} from '@/types/interview-analytics'
+  InterviewWeaknessRankItem,
+} from "@/types/interview-analytics";
 
-const props = withDefaults(defineProps<{
-  data?: InterviewAnalyticsDashboardData
-  title?: string
-  subtitle?: string
-  timeRangeText?: string
-  loading?: boolean
-  error?: string
-  active?: boolean
-}>(), {
-  title: 'AI 面试训练数据驾驶舱',
-  subtitle: '聚焦训练次数、能力结构、评分趋势和主题覆盖。',
-  timeRangeText: '最近 14 次训练',
-  error: '',
-  active: true
-})
+const props = withDefaults(
+  defineProps<{
+    data?: InterviewAnalyticsDashboardData;
+    title?: string;
+    subtitle?: string;
+    timeRangeText?: string;
+    loading?: boolean;
+    error?: string;
+    active?: boolean;
+  }>(),
+  {
+    title: "AI 面试训练数据驾驶舱",
+    subtitle: "聚焦训练次数、能力结构、评分趋势和主题覆盖。",
+    timeRangeText: "最近 14 次训练",
+    error: "",
+    active: true,
+  },
+);
 
 const emit = defineEmits<{
-  metricClick: [metric: InterviewMetricCard]
-  chartClick: [payload: InterviewAnalyticsChartClickPayload]
-  refresh: []
-}>()
+  metricClick: [metric: InterviewMetricCard];
+  chartClick: [payload: InterviewAnalyticsChartClickPayload];
+  refresh: [];
+}>();
 
-const chartColors = ['#57d7ff', '#52f0c4', '#ffcf5c', '#ff8f70', '#8fa7ff', '#7bd985']
+const chartColors = [
+  "#57d7ff",
+  "#52f0c4",
+  "#ffcf5c",
+  "#ff8f70",
+  "#8fa7ff",
+  "#7bd985",
+];
 
-const hasData = computed(() => Boolean(props.data))
+// 判断仪表盘是否已接收到可展示的数据。
+const hasData = computed(() => Boolean(props.data));
 
-const isEmptyDistribution = (items?: InterviewDistributionItem[]) => !items?.some(item => item.value > 0)
+// 判断分布数据是否为空或所有统计值均为零。
+const isEmptyDistribution = (items?: InterviewDistributionItem[]) =>
+  !items?.some((item) => item.value > 0);
 
-const metricToneClass = (metric: InterviewMetricCard) => `analytics-dashboard__metric--${ metric.tone ?? 'blue' }`
+// 根据指标色调生成对应的样式类名。
+const metricToneClass = (metric: InterviewMetricCard) =>
+  `analytics-dashboard__metric--${metric.tone ?? "blue"}`;
 
-const weaknessToneClass = (item: InterviewWeaknessRankItem) => `analytics-dashboard__weakness-item--${ item.tone ?? 'orange' }`
+// 根据弱项色调生成对应的样式类名。
+const weaknessToneClass = (item: InterviewWeaknessRankItem) =>
+  `analytics-dashboard__weakness-item--${item.tone ?? "orange"}`;
 
+// 获取弱项排行中的最大值用于比例归一化。
 const maxWeaknessValue = computed(() => {
-  const values = props.data?.weaknessRanking?.map(item => item.value) ?? []
-  return Math.max(...values, 1)
-})
+  const values = props.data?.weaknessRanking?.map((item) => item.value) ?? [];
+  return Math.max(...values, 1);
+});
 
+// 获取训练热力图中的最大值用于等级计算。
 const maxHeatmapValue = computed(() => {
-  const values = props.data?.trainingHeatmap?.map(item => item.value) ?? []
-  return Math.max(...values, 1)
-})
+  const values = props.data?.trainingHeatmap?.map((item) => item.value) ?? [];
+  return Math.max(...values, 1);
+});
 
-const weaknessPercent = (value: number) => `${ Math.max(8, Math.round((value / maxWeaknessValue.value) * 100)) }%`
+// 将弱项次数映射为可视化进度条宽度。
+const weaknessPercent = (value: number) =>
+  `${Math.max(8, Math.round((value / maxWeaknessValue.value) * 100))}%`;
 
+// 将训练次数映射到热力图的离散强度等级。
 const heatmapLevel = (value: number) => {
-  if (value <= 0) return 0
-  return Math.max(1, Math.min(4, Math.ceil((value / maxHeatmapValue.value) * 4)))
-}
+  if (value <= 0) return 0;
+  return Math.max(
+    1,
+    Math.min(4, Math.ceil((value / maxHeatmapValue.value) * 4)),
+  );
+};
 
+// 能力雷达图选项
+// 根据能力数据构造雷达图配置。
 const radarOption = computed<EChartsCoreOption>(() => {
-  const abilityRadar = props.data?.abilityRadar ?? []
+  const abilityRadar = props.data?.abilityRadar ?? [];
 
   return {
-    color: ['#57d7ff'],
+    color: ["#57d7ff"],
     tooltip: {
-      trigger: 'item'
+      trigger: "item",
     },
     radar: {
-      radius: '62%',
-      indicator: abilityRadar.map(item => ({
+      radius: "62%",
+      indicator: abilityRadar.map((item) => ({
         name: item.name,
-        max: item.max
+        max: item.max,
       })),
       splitNumber: 4,
       axisName: {
-        color: 'rgba(229, 244, 255, 0.82)',
-        fontSize: 12
+        color: "rgba(229, 244, 255, 0.82)",
+        fontSize: 12,
       },
       axisLine: {
         lineStyle: {
-          color: 'rgba(148, 199, 255, 0.18)'
-        }
+          color: "rgba(148, 199, 255, 0.18)",
+        },
       },
       splitLine: {
         lineStyle: {
-          color: 'rgba(148, 199, 255, 0.14)'
-        }
+          color: "rgba(148, 199, 255, 0.14)",
+        },
       },
       splitArea: {
         areaStyle: {
-          color: ['rgba(87, 215, 255, 0.04)', 'rgba(87, 215, 255, 0.01)']
-        }
-      }
+          color: ["rgba(87, 215, 255, 0.04)", "rgba(87, 215, 255, 0.01)"],
+        },
+      },
     },
     series: [
       {
-        type: 'radar',
+        type: "radar",
         data: [
           {
-            name: '能力得分',
-            value: abilityRadar.map(item => item.value),
+            name: "能力得分",
+            value: abilityRadar.map((item) => item.value),
             areaStyle: {
-              color: 'rgba(87, 215, 255, 0.18)'
+              color: "rgba(87, 215, 255, 0.18)",
             },
             lineStyle: {
-              width: 2
+              width: 2,
             },
-            symbolSize: 5
-          }
-        ]
-      }
-    ]
-  }
-})
+            symbolSize: 5,
+          },
+        ],
+      },
+    ],
+  };
+});
 
+// 根据历史评分构造趋势折线图配置。
 const scoreTrendOption = computed<EChartsCoreOption>(() => {
-  const scoreTrend = props.data?.scoreTrend ?? []
+  const scoreTrend = props.data?.scoreTrend ?? [];
 
   return {
-    color: ['#52f0c4'],
+    color: ["#52f0c4"],
     tooltip: {
-      trigger: 'axis',
+      trigger: "axis",
       axisPointer: {
-        show: false
-      }
+        show: false,
+      },
     },
     grid: {
       top: 24,
       right: 18,
       bottom: 28,
-      left: 38
+      left: 38,
     },
     xAxis: {
-      type: 'category',
-      data: scoreTrend.map(item => item.label),
+      type: "category",
+      data: scoreTrend.map((item) => item.label),
       axisLine: {
         lineStyle: {
-          color: 'rgba(188, 221, 255, 0.22)'
-        }
+          color: "rgba(188, 221, 255, 0.22)",
+        },
       },
       axisLabel: {
-        color: 'rgba(229, 244, 255, 0.72)'
+        color: "rgba(229, 244, 255, 0.72)",
       },
       axisTick: {
-        show: false
-      }
+        show: false,
+      },
     },
     yAxis: {
-      type: 'value',
+      type: "value",
       min: 0,
       max: 100,
       splitLine: {
         lineStyle: {
-          color: 'rgba(148, 199, 255, 0.12)'
-        }
+          color: "rgba(148, 199, 255, 0.12)",
+        },
       },
       axisLabel: {
-        color: 'rgba(229, 244, 255, 0.72)'
-      }
+        color: "rgba(229, 244, 255, 0.72)",
+      },
     },
     series: [
       {
-        type: 'line',
+        type: "line",
         smooth: true,
-        data: scoreTrend.map(item => item.score),
+        data: scoreTrend.map((item) => item.score),
         symbolSize: 7,
         areaStyle: {
-          color: 'rgba(82, 240, 196, 0.14)'
+          color: "rgba(82, 240, 196, 0.14)",
         },
         lineStyle: {
-          width: 3
-        }
-      }
-    ]
-  }
-})
+          width: 3,
+        },
+      },
+    ],
+  };
+});
 
-const buildPieOption = (items: InterviewDistributionItem[]): EChartsCoreOption => ({
+// 将分布项转换为统一的环形饼图配置。
+const buildPieOption = (
+  items: InterviewDistributionItem[],
+): EChartsCoreOption => ({
   color: chartColors,
   tooltip: {
-    trigger: 'item'
+    trigger: "item",
   },
   legend: {
     bottom: 0,
     textStyle: {
-      color: 'rgba(229, 244, 255, 0.72)'
-    }
+      color: "rgba(229, 244, 255, 0.72)",
+    },
   },
   series: [
     {
-      type: 'pie',
-      radius: ['48%', '70%'],
-      center: ['50%', '43%'],
+      type: "pie",
+      radius: ["48%", "70%"],
+      center: ["50%", "43%"],
       avoidLabelOverlap: true,
       label: {
-        color: 'rgba(246, 251, 255, 0.9)',
-        formatter: '{b}'
+        color: "rgba(246, 251, 255, 0.9)",
+        formatter: "{b}",
       },
       labelLine: {
         lineStyle: {
-          color: 'rgba(229, 244, 255, 0.34)'
-        }
+          color: "rgba(229, 244, 255, 0.34)",
+        },
       },
-      data: items
-    }
-  ]
-})
+      data: items,
+    },
+  ],
+});
 
-const topicDistributionOption = computed<EChartsCoreOption>(() => buildPieOption(props.data?.topicDistribution ?? []))
+// 根据训练主题分布生成图表配置。
+const topicDistributionOption = computed<EChartsCoreOption>(() =>
+  buildPieOption(props.data?.topicDistribution ?? []),
+);
 
+// 根据专项题型统计生成柱状图配置。
 const practiceQuestionTypeOption = computed<EChartsCoreOption>(() => ({
-  color: ['#57d7ff'],
+  color: ["#57d7ff"],
   tooltip: {
-    trigger: 'axis',
+    trigger: "axis",
     axisPointer: {
-      show: false
-    }
+      show: false,
+    },
   },
   grid: {
     top: 16,
     right: 14,
     bottom: 26,
-    left: 34
+    left: 34,
   },
   xAxis: {
-    type: 'category',
-    data: props.data?.practiceQuestionTypeDistribution.map(item => item.name) ?? [],
+    type: "category",
+    data:
+      props.data?.practiceQuestionTypeDistribution.map((item) => item.name) ??
+      [],
     axisLine: {
       lineStyle: {
-        color: 'rgba(188, 221, 255, 0.22)'
-      }
+        color: "rgba(188, 221, 255, 0.22)",
+      },
     },
     axisLabel: {
-      color: 'rgba(229, 244, 255, 0.72)'
+      color: "rgba(229, 244, 255, 0.72)",
     },
     axisTick: {
-      show: false
-    }
+      show: false,
+    },
   },
   yAxis: {
-    type: 'value',
+    type: "value",
     splitLine: {
       lineStyle: {
-        color: 'rgba(148, 199, 255, 0.12)'
-      }
+        color: "rgba(148, 199, 255, 0.12)",
+      },
     },
     axisLabel: {
-      color: 'rgba(229, 244, 255, 0.72)'
-    }
+      color: "rgba(229, 244, 255, 0.72)",
+    },
   },
   series: [
     {
-      type: 'bar',
-      data: props.data?.practiceQuestionTypeDistribution.map(item => item.value) ?? [],
+      type: "bar",
+      data:
+        props.data?.practiceQuestionTypeDistribution.map(
+          (item) => item.value,
+        ) ?? [],
       barWidth: 22,
       itemStyle: {
-        borderRadius: [8, 8, 0, 0]
-      }
-    }
-  ]
-}))
+        borderRadius: [8, 8, 0, 0],
+      },
+    },
+  ],
+}));
 
-const handleChartClick = (chartId: string, event: {
-  name?: string
-  value?: unknown
-  dataIndex?: number
-}) => {
-  emit('chartClick', {
+// 将图表点击事件整理为带图表标识的业务事件。
+const handleChartClick = (
+  chartId: string,
+  event: {
+    name?: string;
+    value?: unknown;
+    dataIndex?: number;
+  },
+) => {
+  emit("chartClick", {
     chartId,
     name: event.name,
     value: event.value,
-    dataIndex: event.dataIndex
-  })
-}
-
+    dataIndex: event.dataIndex,
+  });
+};
 </script>
 
 <template>
@@ -299,22 +342,14 @@ const handleChartClick = (chartId: string, event: {
       </div>
     </header>
 
-    <div
-      v-if="loading"
-      class="analytics-dashboard__full-state"
-    >
-      数据加载中
-    </div>
+    <div v-if="loading" class="analytics-dashboard__full-state">数据加载中</div>
     <div
       v-else-if="error"
       class="analytics-dashboard__full-state analytics-dashboard__full-state--error"
     >
       {{ error }}
     </div>
-    <div
-      v-else-if="!hasData"
-      class="analytics-dashboard__full-state"
-    >
+    <div v-else-if="!hasData" class="analytics-dashboard__full-state">
       暂无训练分析数据
     </div>
     <template v-else>
@@ -386,7 +421,9 @@ const handleChartClick = (chartId: string, event: {
             :option="practiceQuestionTypeOption"
             :height="300"
             :active="active"
-            @chart-click="handleChartClick('practiceQuestionTypeDistribution', $event)"
+            @chart-click="
+              handleChartClick('practiceQuestionTypeDistribution', $event)
+            "
           />
         </AnalyticsChartPanel>
       </div>
@@ -430,8 +467,8 @@ const handleChartClick = (chartId: string, event: {
             v-for="day in data.trainingHeatmap"
             :key="day.date"
             class="analytics-dashboard__heatmap-day"
-            :class="`analytics-dashboard__heatmap-day--${ heatmapLevel(day.value) }`"
-            :title="`${ day.label } · ${ day.value } 条记录`"
+            :class="`analytics-dashboard__heatmap-day--${heatmapLevel(day.value)}`"
+            :title="`${day.label} · ${day.value} 条记录`"
           >
             <strong>{{ day.value }}</strong>
             <small>{{ day.label }}</small>
@@ -448,14 +485,15 @@ const handleChartClick = (chartId: string, event: {
           <p>记录最近的模拟面试、专项训练和复盘行为。</p>
         </header>
         <ul>
-          <li
-            v-for="activity in data.activityFeed"
-            :key="activity.id"
-          >
-            <span :class="`analytics-dashboard__activity-dot analytics-dashboard__activity-dot--${ activity.type ?? 'mock' }`"></span>
-            <div>
+          <li v-for="activity in data.ti%vityFeed" :key="activity.id">
+            <span
+              :class="`analytics-dashboard__activity-dot analytics-dashboard__activity-dot--${activity.type ?? 'mock'}`"
+            ></span>%
+            <div>1%
               <strong>{{ activity.title }}</strong>
-              <small v-if="activity.description">{{ activity.description }}</small>
+              <small v-if="activity.description">{{
+                activity.description
+              }}</small>
             </div>
             <time>{{ activity.timeText }}</time>
           </li>
@@ -479,7 +517,7 @@ const handleChartClick = (chartId: string, event: {
   color: #f6fbff;
 }
 
-.analytics-dashboard__hero {
+.analytics-dashboard__hero %
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -494,9 +532,9 @@ const handleChartClick = (chartId: string, event: {
 
 .analytics-dashboard__hero h2 {
   margin: 8px 0 0;
-  font-size: 24px;
+  font-size: 24px;%
   line-height: 1.25;
-  letter-spacing: 0;
+  letter-spacing: 0;0%
 }
 
 .analytics-dashboard__hero p {
@@ -513,9 +551,9 @@ const handleChartClick = (chartId: string, event: {
   justify-content: flex-end;
   gap: 10px;
 }
-
+%
 .analytics-dashboard__refresh {
-  height: 38px;
+  height: 38px;4%
   padding: 0 16px;
   border: 1px solid rgb(148 199 255 / 0.26);
   border-radius: 8px;
@@ -523,7 +561,7 @@ const handleChartClick = (chartId: string, event: {
   color: #f6fbff;
   font: inherit;
   cursor: pointer;
-}
+}%
 
 .analytics-dashboard__metrics {
   display: grid;
@@ -534,7 +572,7 @@ const handleChartClick = (chartId: string, event: {
 .analytics-dashboard__metric {
   display: grid;
   min-width: 0;
-  gap: 8px;
+  gap: 8px;%
   padding: 16px;
   border: 1px solid rgb(255 255 255 / 0.08);
   border-radius: 8px;
@@ -562,16 +600,16 @@ const handleChartClick = (chartId: string, event: {
 }
 
 .analytics-dashboard__metric--blue {
-  box-shadow: inset 3px 0 0 #57d7ff;
+  box-shadow: inset 3px 0 0 #57d7ff;%
 }
-
+%
 .analytics-dashboard__metric--green {
   box-shadow: inset 3px 0 0 #52f0c4;
 }
 
-.analytics-dashboard__metric--orange {
+.analytics-dashboard__metric--orange {%
   box-shadow: inset 3px 0 0 #ffcf5c;
-}
+}%
 
 .analytics-dashboard__metric--red {
   box-shadow: inset 3px 0 0 #ff8f70;
@@ -585,7 +623,7 @@ const handleChartClick = (chartId: string, event: {
 
 .analytics-dashboard__activity {
   padding: 18px;
-  border: 1px solid rgb(148 199 255 / 0.16);
+  border: 1px solid rgb(14899% 255 / 0.16);
   border-radius: 8px;
   background: rgb(7 17 32 / 0.78);
 }
@@ -602,7 +640,7 @@ const handleChartClick = (chartId: string, event: {
 }
 
 .analytics-dashboard__weakness h3 {
-  margin: 0;
+  margin: 0;4%
   font-size: 16px;
 }
 
@@ -619,7 +657,7 @@ const handleChartClick = (chartId: string, event: {
   padding: 0;
   list-style: none;
 }
-
+%
 .analytics-dashboard__weakness li {
   display: grid;
   gap: 8px;
@@ -627,7 +665,7 @@ const handleChartClick = (chartId: string, event: {
   border-radius: 8px;
   background: rgb(255 255 255 / 0.045);
 }
-
+%
 .analytics-dashboard__weakness-head {
   display: flex;
   align-items: center;
@@ -651,24 +689,30 @@ const handleChartClick = (chartId: string, event: {
   overflow: hidden;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.08);
-}
+}%
 
-.analytics-dashboard__weakness-track span {
+.analytics-dashboard__weakne-t%rack span {
   display: block;
   height: 100%;
   border-radius: inherit;
   background: #ffcf5c;
 }
 
-.analytics-dashboard__weakness-item--blue .analytics-dashboard__weakness-track span {
+.analytics-dashboard__weakness-item--blue
+  .analytics-dashboard__weakness-track
+  span {
   background: #57d7ff;
 }
 
-.analytics-dashboard__weakness-item--green .analytics-dashboard__weakness-track span {
+.analytics-dashboard__weakness-item--green
+  .analytics-dashboard__weaes%s-track
+  span {
   background: #52f0c4;
 }
 
-.analytics-dashboard__weakness-item--red .analytics-dashboard__weakness-track span {
+.analytics-dashboard__weakness-item--red
+  .analytics-dashboard__weakness-track
+  span {
   background: #ff8f70;
 }
 
@@ -678,9 +722,9 @@ const handleChartClick = (chartId: string, event: {
   border-radius: 8px;
   background: rgb(7 17 32 / 0.78);
 }
-
+%
 .analytics-dashboard__heatmap header {
-  margin-bottom: 14px;
+  margin-bottom: 14px;4%
 }
 
 .analytics-dashboard__heatmap h3 {
@@ -690,25 +734,25 @@ const handleChartClick = (chartId: string, event: {
 
 .analytics-dashboard__heatmap p {
   margin: 6px 0 0;
-  color: rgb(224 238 255 / 0.66);
+  color: rgb(224 238 255 / 66%);
   font-size: 13px;
 }
 
 .analytics-dashboard__heatmap-grid {
   display: grid;
-  grid-template-columns: repeat(14, minmax(0, 1fr));
+  grid-template-columns: repeat4,% minmax(0, 1fr));
   gap: 8px;
 }
 
-.analytics-dashboard__heatmap-day {
+.analytics-dashboard__heatmap-d {%
   display: grid;
   min-width: 0;
   min-height: 54px;
-  place-items: center;
+  place-items: center;%
   gap: 3px;
   padding: 8px 4px;
   border: 1px solid rgb(255 255 255 / 0.08);
-  border-radius: 8px;
+  border-radius: 8px;%
   background: rgb(255 255 255 / 0.045);
 }
 
@@ -722,7 +766,7 @@ const handleChartClick = (chartId: string, event: {
   color: rgb(224 238 255 / 0.58);
   font-size: 11px;
   line-height: 1;
-}
+}%
 
 .analytics-dashboard__heatmap-day--1 {
   background: rgb(87 215 255 / 0.12);
@@ -741,7 +785,7 @@ const handleChartClick = (chartId: string, event: {
 }
 
 .analytics-dashboard__activity header {
-  margin-bottom: 12px;
+  margin-bottom: 12px;.%
 }
 
 .analytics-dashboard__activity h3 {
@@ -770,7 +814,7 @@ const handleChartClick = (chartId: string, event: {
   gap: 12px;
   padding: 12px;
   border-radius: 8px;
-  background: rgb(255 255 255 / 0.045);
+  background: rgb(255 255 2 /% 0.045);
 }
 
 .analytics-dashboard__activity-dot {
@@ -778,24 +822,26 @@ const handleChartClick = (chartId: string, event: {
   height: 8px;
   border-radius: 999px;
   background: #57d7ff;
-}
+}%
 
-.analytics-dashboard__activity-dot--practice {
+.analytics-dashboard__activy-%dot--practice {
   background: #52f0c4;
 }
 
-.analytics-dashboard__activity-dot--report {
+.analytics-dashboard__activity-dotre%port {
   background: #ffcf5c;
 }
 
-.analytics-dashboard__activity-dot--library {
+.analytiashbo <=rd__activi
+ty-dot--library {
   background: #8fa7ff;
 }
 
 .analytics-dashboard__activity strong,
 .analytics-dashboard__activity small {
   display: block;
-}
+} <=
+
 
 .analytics-dashboard__activity small,
 .analytics-dashboard__activity time {

@@ -1,22 +1,23 @@
 <script lang="ts" setup>
-import type { InterviewMessage } from '@/types/message'
-import MarkdownMessage from './MarkdownMessage.vue'
-import StreamingCursor from './StreamingCursor.vue'
+import type { InterviewMessage } from "@/types/message";
+import MarkdownMessage from "./MarkdownMessage.vue";
+import StreamingCursor from "./StreamingCursor.vue";
 
 const props = defineProps<{
-  message: InterviewMessage
-}>()
+  message: InterviewMessage;
+}>();
 
-const roleLabelMap: Record<InterviewMessage['role'], string> = {
-  assistant: 'AI 面试官',
-  user: '我的回答',
-  system: '系统提示'
-}
+const roleLabelMap: Record<InterviewMessage["role"], string> = {
+  assistant: "AI 面试官",
+  user: "我的回答",
+  system: "系统提示",
+};
 
+// 将消息创建时间格式化为气泡头部显示的时分。
 const timeLabel = computed(() => {
-  const date = new Date(props.message.createdAt)
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-})
+  const date = new Date(props.message.createdAt);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+});
 </script>
 
 <template>

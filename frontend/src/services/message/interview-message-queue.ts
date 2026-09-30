@@ -6,10 +6,12 @@ export class InterviewMessageQueue {
   private frameId: number | null = null
   private timeoutId: ReturnType<typeof setTimeout> | null = null
 
+  // 关联消息标识与该消息的批量更新回调。
   register(messageId: string, handler: FlushHandler) {
     this.handlers.set(messageId, handler)
   }
 
+  // 移除消息回调及尚未刷新的内容。
   unregister(messageId: string) {
     this.handlers.delete(messageId)
     this.buffers.delete(messageId)
@@ -25,6 +27,7 @@ export class InterviewMessageQueue {
     }
   }
 
+  // 暂存消息增量并安排下一帧统一刷新。
   enqueue(messageId: string, delta: string) {
     if (!delta) return
 
@@ -34,15 +37,17 @@ export class InterviewMessageQueue {
     this.scheduleFlush()
   }
 
+  // 立即刷新指定消息或当前队列中的全部消息。
   flushNow(messageId?: string) {
     if (messageId) {
       this.flushMessage(messageId)
       return
     }
 
-    Array.from(this.buffers.keys()).forEach(id => this.flushMessage(id))
+    Array.from(this.buffers.keys()).forEach((id) => this.flushMessage(id))
   }
 
+  // 清空所有待处理内容、回调和帧任务。
   clear() {
     this.buffers.clear()
     this.handlers.clear()
@@ -58,6 +63,7 @@ export class InterviewMessageQueue {
     }
   }
 
+  // 保证每一帧最多安排一次批量刷新。
   private scheduleFlush() {
     if (this.frameId !== null || this.timeoutId !== null) return
 
@@ -83,6 +89,7 @@ export class InterviewMessageQueue {
     }, 16)
   }
 
+  // 合并单条消息的增量并调用对应刷新回调。
   private flushMessage(messageId: string) {
     const buffer = this.buffers.get(messageId)
     const handler = this.handlers.get(messageId)
